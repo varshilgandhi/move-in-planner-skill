@@ -17,13 +17,17 @@ if [ "$N" -lt 6 ]; then  # very short or static clip: fall back to even sampling
   N=$(ls "$OUT"/frames/raw_*.jpg | wc -l)
 fi
 # 2) thin to MAX, evenly
-i=0; k=0; KEEP=$(( (N + MAX - 1) / MAX )); [ "$KEEP" -lt 1 ] && KEEP=1
+i=0; k=0; last=-1
 for f in $(ls "$OUT"/frames/raw_*.jpg | sort); do
-  if [ $(( i % KEEP )) -eq 0 ]; then k=$((k+1)); mv "$f" "$OUT/frames/f_$(printf %03d $k).jpg"; else rm -f "$f"; fi
+  slot=$(( N > MAX ? i * MAX / N : i ))   # even spread, exactly min(N, MAX) frames
+  if [ "$slot" -ne "$last" ]; then k=$((k+1)); last=$slot; mv "$f" "$OUT/frames/f_$(printf %03d $k).jpg"; else rm -f "$f"; fi
   i=$((i+1))
 done
 # 3) contact sheets, 9 frames each, numbered in reading order
-ffmpeg -v error -pattern_type glob -i "$OUT/frames/f_*.jpg" -vf "scale=560:-2,tile=3x3:padding=6:color=white" -q:v 3 "$OUT/sheets/sheet_%02d.jpg"
+# each tile is stamped with its frame number (f_001 = 1). Falls back to plain tiles if drawtext/fonts are missing.
+LABEL="drawtext=text='%{eif\\:n+1\\:d}':x=8:y=8:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6"
+ffmpeg -v error -framerate 1 -pattern_type glob -i "$OUT/frames/f_*.jpg" -vf "scale=560:-2,$LABEL,tile=3x3:padding=6:color=white" -q:v 3 "$OUT/sheets/sheet_%02d.jpg" 2>/dev/null \
+  || ffmpeg -v error -framerate 1 -pattern_type glob -i "$OUT/frames/f_*.jpg" -vf "scale=560:-2,tile=3x3:padding=6:color=white" -q:v 3 "$OUT/sheets/sheet_%02d.jpg"
 echo "video: $VID (${DUR}s)"
 echo "frames: $k in $OUT/frames (f_001.jpg ...)"
 echo "sheets: $(ls "$OUT"/sheets/*.jpg | wc -l) in $OUT/sheets (9 frames each, left-to-right, top-to-bottom; sheet_01 = f_001..f_009)"

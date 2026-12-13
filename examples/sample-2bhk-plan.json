@@ -120,7 +120,8 @@
         "Dining table: only a fruit bowl or tray, nothing else.",
         "Plain linen-look curtains from ceiling to floor, wider than the window.",
         "Wires run behind the TV unit through its back cutout."
-      ]
+      ],
+      "measured": true
     },
     {
       "name": "Master bedroom",
@@ -190,7 +191,8 @@
       "tips": [
         "The same bedsheet colour family in both bedrooms.",
         "Nothing on top of the wardrobe except matching closed boxes."
-      ]
+      ],
+      "measured": true
     },
     {
       "name": "Grandparent's bedroom",
@@ -243,7 +245,8 @@
       "tips": [
         "A night light on the path to the bathroom.",
         "The family photos go here: one shelf, 3 larger frames."
-      ]
+      ],
+      "measured": true
     }
   ],
   "let_go": [
@@ -272,42 +275,54 @@
       "room": "All",
       "why": "Flat tube light is the most common plain-looking signal",
       "price": "Rs 1,200-2,000",
-      "priority": 1
+      "priority": 1,
+      "cost_min": 1200,
+      "cost_max": 2000
     },
     {
       "item": "Closed shoe cabinet",
       "room": "Entry",
       "why": "Nothing on the floor at the door",
       "price": "Rs 3,000-6,000",
-      "priority": 2
+      "priority": 2,
+      "cost_min": 3000,
+      "cost_max": 6000
     },
     {
       "item": "Curtains, ceiling to floor (3 windows)",
       "room": "All",
       "why": "Makes ceilings look higher",
       "price": "Rs 4,000-8,000",
-      "priority": 3
+      "priority": 3,
+      "cost_min": 4000,
+      "cost_max": 8000
     },
     {
       "item": "Rug 5x8 ft, plain",
       "room": "Living",
       "why": "Joins the sofa group",
       "price": "Rs 3,000-7,000",
-      "priority": 4
+      "priority": 4,
+      "cost_min": 3000,
+      "cost_max": 7000
     },
     {
       "item": "Floor lamp",
       "room": "Living",
       "why": "Warm evening light",
       "price": "Rs 2,000-4,000",
-      "priority": 5
+      "priority": 5,
+      "cost_min": 2000,
+      "cost_max": 4000
     },
     {
       "item": "Matching loft boxes (10)",
       "room": "All",
       "why": "Lofts look designed, not stuffed",
       "price": "Rs 2,500-4,000",
-      "priority": 6
+      "priority": 6,
+      "cost_min": 2500,
+      "cost_max": 4000
     }
   ],
   "steps": [
@@ -329,5 +344,12 @@
     "A torch",
     "Documents folder",
     "Diya and matches for the pooja"
+  ],
+  "north_known": true,
+  "budget": 25000,
+  "three_months": [
+    "Nothing lives on the dining table.",
+    "Shoes go in the cabinet, always.",
+    "Anything new that comes in finds a closed home the same day."
   ]
 }

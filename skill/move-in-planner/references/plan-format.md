@@ -7,11 +7,14 @@ Units are centimetres. Coordinates start at the room's top-left corner as seen i
 {
   "title": "Shah family - new home plan",
   "subtitle": "3BHK, Bopal - move-in 14 Jan 2027",
+  "north_known": true,
+  "budget": 30000,
+  "three_months": ["Nothing lives on the dining table", "Shoes go in the cabinet, always"],
   "big_moves": ["Sofa on the long wall facing the window", "..."],
   "rooms": [
     {
       "name": "Living room",
-      "w": 420, "d": 360,
+      "w": 420, "d": 360, "measured": true,
       "idea": "Calm sitting room facing the balcony light; TV on the east wall.",
       "doors":   [{"wall": "S", "at": 30, "width": 100}],
       "windows": [{"wall": "N", "at": 120, "width": 180}],
@@ -24,7 +27,7 @@ Units are centimetres. Coordinates start at the room's top-left corner as seen i
     }
   ],
   "let_go":  [{"item": "Old plastic chairs (4)", "why": "4 dining chairs already come", "way": "Give to building watchman / donate", "who_decides": "Papa"}],
-  "add":     [{"item": "Rug 5x8 ft", "room": "Living", "why": "joins the sofa group", "price": "Rs 3-8k", "priority": 1}],
+  "add":     [{"item": "Rug 5x8 ft", "room": "Living", "why": "joins the sofa group", "price": "Rs 3-8k", "cost_min": 3000, "cost_max": 8000, "priority": 1}],
   "steps":   ["Day 1: pooja corner, kitchen basics, beds made", "..."],
   "first_night_box": ["Medicines", "Chargers", "..."]
 }
@@ -37,6 +40,15 @@ Item fields:
 - `touch_ok: true`: things meant to touch (bedside table next to the bed).
 - `walk: true`: put this on big pieces people walk between. The script then warns when the gap is under 75 cm.
 - `note`: shown next to the item. Start with `~` for sizes that were only estimated.
+
+Plan fields:
+- `north_known`: print "N ↑" on the sketches only when true.
+- `budget`: plus each add item's `cost_min`/`cost_max`, the page shows the total and warns when it goes over.
+- Room `measured: true`: size from a tape or the floor plan. If any room isn't measured, the page is marked "draft layout".
+- Item `rotate: 90`: turns the item (width and depth swap).
+- Door `type: "opening"`: an open side with no door, so no keep-clear square. Built-in items are never flagged for blocking a door.
+- An L-shaped or open-plan space: split it into two or three rectangular rooms that share an `opening`.
+- Walkway checks run between all big floor items (about 0.5 m² or more) and anything marked `walk`.
 
 Each door gets a dashed 90 cm "keep clear" square. Any floor item inside it is flagged.
 A room with no `w`/`d` (size unknown) gets lists only, no sketch.

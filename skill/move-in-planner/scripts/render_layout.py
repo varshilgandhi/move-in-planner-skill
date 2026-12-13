@@ -22,8 +22,19 @@ DOOR_CLEAR = 90  # cm, keep this square clear inside each door
 E = html.escape
 
 
+def norm(it):
+    """rotate: 90/270 swaps width and depth, so an item can be turned without rewriting its size."""
+    if it.get("rotate", 0) % 180 == 90 and not it.get("_rot"):
+        it["w"], it["d"], it["_rot"] = it["d"], it["w"], True
+    return it
+
+
 def rect(it):
     return it["x"], it["y"], it["x"] + it["w"], it["y"] + it["d"]
+
+
+def is_big(it):
+    return it.get("walk") or (it["w"] * it["d"] >= 5000 and not it.get("stack_ok") and not it.get("on_wall"))
 
 
 def overlap(a, b):
@@ -41,7 +52,7 @@ def door_zone(room, dr):
 
 def check_room(room):
     probs = []
-    items = [i for i in room.get("items", []) if i.get("status") != "wall"]
+    items = [norm(i) for i in room.get("items", [])]
     floor = [i for i in items if not i.get("on_wall")]
     for i in items:
         x1, y1, x2, y2 = rect(i)
@@ -58,20 +69,24 @@ def check_room(room):
             elif not (A.get("touch_ok") or B.get("touch_ok")):
                 # narrow gap that someone has to walk through
                 gx, gy = -ox, -oy
-                if 0 < gx < WALK_MIN and oy > 30 and A.get("walk") and B.get("walk"):
+                if 0 < gx < WALK_MIN and oy > 30 and is_big(A) and is_big(B):
                     probs.append(f"Only {gx:.0f} cm to walk between {A['name']} and {B['name']} (aim for {WALK_MIN}).")
-                if 0 < gy < WALK_MIN and ox > 30 and A.get("walk") and B.get("walk"):
+                if 0 < gy < WALK_MIN and ox > 30 and is_big(A) and is_big(B):
                     probs.append(f"Only {gy:.0f} cm to walk between {A['name']} and {B['name']} (aim for {WALK_MIN}).")
     for dr in room.get("doors", []):
+        if dr.get("type") == "opening":
+            continue
         z = door_zone(room, dr)
         for i in floor:
+            if i.get("status") == "builtin":
+                continue
             ox, oy = overlap(z, rect(i))
             if ox > 5 and oy > 5:
                 probs.append(f"{i['name']} blocks the door on the {dr['wall']} wall.")
     return probs
 
 
-def svg_room(room, px=340):
+def svg_room(room, px=340, north=False):
     W, D = room["w"], room["d"]
     s = px / max(W, D)
     pad = 26
@@ -89,15 +104,24 @@ def svg_room(room, px=340):
     for dr in room.get("doors", []):
         x1, y1, x2, y2 = wall_seg(dr["wall"], dr["at"], dr.get("width", 90))
         o.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#fff" stroke-width="7"/>')
+        if dr.get("type") == "opening":
+            continue
         zx1, zy1, zx2, zy2 = door_zone(room, dr)
         o.append(f'<rect x="{pad+zx1*s:.1f}" y="{pad+zy1*s:.1f}" width="{(zx2-zx1)*s:.1f}" height="{(zy2-zy1)*s:.1f}" fill="none" stroke="#bbb" stroke-dasharray="4 3"/>')
     for n, it in enumerate(room.get("items", []), 1):
+        norm(it)
         fill, stroke, _ = COLORS.get(it.get("status", "keep"), COLORS["keep"])
         x, y, w, d = pad + it["x"] * s, pad + it["y"] * s, it["w"] * s, it["d"] * s
         dash = ' stroke-dasharray="5 3"' if it.get("on_wall") else ""
         o.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{d:.1f}" rx="3" fill="{fill}" stroke="{stroke}" stroke-width="1.5"{dash}><title>{E(it["name"])}</title></rect>')
-        o.append(f'<text x="{x+w/2:.1f}" y="{y+d/2+4:.1f}" text-anchor="middle" font-size="12" font-weight="700" fill="{stroke}">{n}</text>')
-    o.append(f'<text x="{pad+W*s/2:.1f}" y="16" text-anchor="middle" font-size="11" fill="#777">N ↑ · {W/100:.1f} m × {D/100:.1f} m</text>')
+        if it.get("stack_ok"):  # rugs: number in the bottom-right corner, out of the way of what sits on them
+            lx, ly = x + w - 9, y + d - 9
+        elif w < 22 or d < 22:
+            lx, ly = x + w / 2, y + d / 2
+        else:
+            lx, ly = x + 10, y + 10
+        o.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="8" fill="#fff" stroke="{stroke}"/><text x="{lx:.1f}" y="{ly+4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="{stroke}">{n}</text>')
+    o.append(f'<text x="{pad+W*s/2:.1f}" y="16" text-anchor="middle" font-size="11" fill="#777">{"N ↑ · " if north else ""}{W/100:.1f} m × {D/100:.1f} m{"" if room.get("measured") else " (estimated)"}</text>')
     o.append("</svg>")
     return "\n".join(o)
 
@@ -117,7 +141,7 @@ def render(plan):
             f'<li><b>{n}.</b> {E(it["name"])} <span class="tag {E(it.get("status","keep"))}">{COLORS.get(it.get("status","keep"),COLORS["keep"])[2]}</span>'
             + (f' <span class="note">{E(it["note"])}</span>' if it.get("note") else "") + "</li>"
             for n, it in enumerate(room.get("items", []), 1))
-        sketch = svg_room(room) if room.get("w") else ""
+        sketch = svg_room(room, north=plan.get("north_known", False)) if room.get("w") else ""
         warn = f'<div class="warn"><b>Check before moving in:</b><ul>{li(E(p) for p in probs)}</ul></div>' if probs else ""
         why = f'<p class="why">{E(room["idea"])}</p>' if room.get("idea") else ""
         tips = f'<ul class="tips">{li(E(t) for t in room["tips"])}</ul>' if room.get("tips") else ""
@@ -133,6 +157,19 @@ def render(plan):
     let_go = table(plan.get("let_go", []), [("item", "Item"), ("why", "Why"), ("way", "Best way"), ("who_decides", "Who decides")])
     add = table(plan.get("add", []), [("item", "Add"), ("room", "Room"), ("why", "What it fixes"), ("price", "Approx. price"), ("priority", "Priority")])
     steps = li(E(s) for s in plan.get("steps", []))
+    months = li(E(s) for s in plan.get("three_months", []))
+    lo = sum(a.get("cost_min", 0) for a in plan.get("add", []))
+    hi = sum(a.get("cost_max", 0) for a in plan.get("add", []))
+    budget = plan.get("budget")
+    budget_html = ""
+    if hi:
+        budget_html = f"<p><b>Total: about {lo:,} - {hi:,}</b>" + (f" against a budget of {budget:,}." if budget else ".") + "</p>"
+        if budget is not None and hi > budget:
+            budget_html += f'<div class="warn">The top of this range is over the budget by {hi-budget:,}. Buy in priority order and stop at the budget; the plan works without the last items.</div>'
+    unmeasured = [r["name"] for r in plan["rooms"] if r.get("w") and not r.get("measured")]
+    draft = ""
+    if unmeasured:
+        draft = f'<div class="warn"><b>Draft layout.</b> These room sizes are estimated from video, not measured: {E(", ".join(unmeasured))}. Measure them (length × width, and where doors and windows are) before moving anything heavy.</div>'
     box = li(E(s) for s in plan.get("first_night_box", []))
     summary = li(E(s) for s in plan.get("big_moves", []))
     probs_top = ""
@@ -157,15 +194,21 @@ table{{border-collapse:collapse;width:100%;font-size:14px}} td,th{{border-bottom
 <h1>{E(plan.get('title','Your move-in plan'))}</h1>
 <p class="sub">{E(plan.get('subtitle',''))}</p>
 {f'<div class="box"><h2>The big moves</h2><ol>{summary}</ol></div>' if summary else ''}
+{draft}
 {probs_top}
 <p>{legend} · blue line = window · white gap = door · dashed square = keep clear · dashed outline = on the wall</p>
 {''.join(rooms_html)}
 {f'<div class="box"><h2>Let go, with respect</h2>{let_go}</div>' if let_go else ''}
-{f'<div class="box"><h2>Few things to add</h2>{add}</div>' if add else ''}
+{f'<div class="box"><h2>Few things to add</h2>{add}{budget_html}</div>' if add else ''}
 {f'<div class="box"><h2>Setup order</h2><ol>{steps}</ol></div>' if steps else ''}
+{f'<div class="box"><h2>The first 3 months: habits to start now</h2><ul>{months}</ul></div>' if months else ''}
 {f'<div class="box"><h2>First-night box (carry it yourself)</h2><ul>{box}</ul></div>' if box else ''}
 <footer>Sketch is to scale from the sizes given; sizes read from video are estimates, so measure anything marked to check. Made with the move-in-planner Claude skill.</footer>
 </body></html>"""
+    if budget is not None and hi > budget:
+        all_probs["Budget"] = [f"add list tops out at {hi:,}, budget is {budget:,}"]
+    if unmeasured:
+        all_probs["Sizes"] = ["estimated, not measured: " + ", ".join(unmeasured)]
     return page, all_probs
 
 
