@@ -1,6 +1,6 @@
 {
   "title": "Sample family - new 2BHK plan",
-  "subtitle": "Example output. Old 1BHK to new 2BHK, 4 people (couple, one grandparent, a 6-year-old), budget Rs 25,000, Vastu: some of it",
+  "subtitle": "Example output. Old 1BHK to new 2BHK, 4 people (couple, one grandparent, a 6-year-old), budget Rs 32,000, Vastu: some of it",
   "big_moves": [
     "Sofa faces the TV on the north wall. The balcony window is to the right of the TV, so light comes from the side and doesn't glare on the screen. The first view from the door is open floor, not furniture.",
     "The steel almirah moves out of the living room into the grandparent's bedroom niche, behind a curtain the colour of the wall.",
@@ -56,11 +56,12 @@
         {
           "name": "Coffee table (old)",
           "x": 180,
-          "y": 160,
+          "y": 130,
           "w": 110,
           "d": 55,
           "status": "keep",
-          "note": "45 cm from the sofa"
+          "note": "45 cm from the sofa",
+          "touch_ok": true
         },
         {
           "name": "TV on the wall + old low TV unit",
@@ -346,7 +347,7 @@
     "Diya and matches for the pooja"
   ],
   "north_known": true,
-  "budget": 25000,
+  "budget": 32000,
   "three_months": [
     "Nothing lives on the dining table.",
     "Shoes go in the cabinet, always.",

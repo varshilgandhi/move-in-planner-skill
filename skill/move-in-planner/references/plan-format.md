@@ -37,7 +37,7 @@ Item fields:
 - `status`: `keep` (from the old home), `add` (new), `storage` (closed storage unit), `builtin` (already in the new home).
 - `on_wall: true`: wall-mounted (TV, art, shelf). It is not checked for overlap with the floor items.
 - `stack_ok: true`: rugs and things that sit under other items.
-- `touch_ok: true`: things meant to touch (bedside table next to the bed).
+- `touch_ok: true`: things placed close on purpose, so no walkway check (a bedside table next to the bed, a coffee table about 45 cm from the sofa, a chair at a desk).
 - `walk: true`: put this on big pieces people walk between. The script then warns when the gap is under 75 cm.
 - `note`: shown next to the item. Start with `~` for sizes that were only estimated.
 
